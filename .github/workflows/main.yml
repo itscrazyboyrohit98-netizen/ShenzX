@@ -1,0 +1,25 @@
+name: Build Shenzo X APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - uses: android-actions/setup-android@v3
+      - run: cd ShenzX/gradle/wrapper && wget -q https://raw.githubusercontent.com/gradle/gradle/v8.2.0/gradle/wrapper/gradle-wrapper.jar -O gradle-wrapper.jar
+      - run: chmod +x ShenzX/gradlew
+      - run: cd ShenzX && ./gradlew assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ShenzX-APK
+          path: ShenzX/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
