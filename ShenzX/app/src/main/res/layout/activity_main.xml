@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.coordinatorlayout.widget.CoordinatorLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/purple_deep">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <!-- Header -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:paddingTop="24dp"
+                android:paddingBottom="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="SHENZO X"
+                    android:textSize="32sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/white"
+                    android:letterSpacing="0.3"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Offset Finder Pro"
+                    android:textSize="12sp"
+                    android:textColor="@color/purple_bright"
+                    android:letterSpacing="0.2"/>
+
+            </LinearLayout>
+
+            <!-- Root Status Card -->
+            <LinearLayout
+                android:id="@+id/cardRoot"
+                style="@style/CardStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <View
+                    android:id="@+id/rootIndicator"
+                    android:layout_width="10dp"
+                    android:layout_height="10dp"
+                    android:background="#FFB300"/>
+
+                <TextView
+                    android:id="@+id/tvRootStatus"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Checking root…"
+                    android:textColor="@color/white_80"
+                    android:textSize="13sp"
+                    android:layout_marginStart="12dp"/>
+
+                <TextView
+                    android:id="@+id/tvRootBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="CHECKING"
+                    android:textSize="10sp"
+                    android:textColor="@color/warning"
+                    style="@style/OffsetTag"/>
+
+            </LinearLayout>
+
+            <!-- FF Max Detection Card -->
+            <LinearLayout
+                android:id="@+id/cardFF"
+                style="@style/CardStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginTop="8dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="FF MAX DETECTION"
+                    android:textSize="11sp"
+                    android:textColor="@color/purple_bright"
+                    android:letterSpacing="0.3"/>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginTop="8dp">
+
+                    <TextView
+                        android:id="@+id/tvFFStatus"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Searching for FF Max…"
+                        android:textColor="@color/white_80"
+                        android:textSize="13sp"/>
+
+                    <TextView
+                        android:id="@+id/tvFFVersion"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="---"
+                        android:textSize="11sp"
+                        android:textColor="@color/purple_glow"
+                        style="@style/OffsetTag"/>
+
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/btnSelectApk"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:text="Select APK Manually"
+                    style="@style/PurpleButton"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/btn_outline"
+                    android:textColor="@color/purple_bright"
+                    android:textSize="12sp"/>
+
+            </LinearLayout>
+
+            <!-- Scan Card -->
+            <LinearLayout
+                android:id="@+id/cardScan"
+                style="@style/CardStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginTop="8dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="AUTO OFFSET SCANNER"
+                    android:textSize="11sp"
+                    android:textColor="@color/purple_bright"
+                    android:letterSpacing="0.3"/>
+
+                <ProgressBar
+                    android:id="@+id/scanProgress"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="6dp"
+                    android:progressDrawable="@drawable/progress_bg"
+                    android:progress="0"
+                    android:max="100"
+                    android:layout_marginTop="10dp"
+                    android:visibility="gone"/>
+
+                <TextView
+                    android:id="@+id/tvScanLog"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Ready to scan."
+                    android:textColor="@color/white_40"
+                    android:textSize="12sp"
+                    android:fontFamily="monospace"
+                    android:layout_marginTop="8dp"
+                    android:minLines="3"/>
+
+                <Button
+                    android:id="@+id/btnScan"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:text="START SCAN"
+                    style="@style/PurpleButton"
+                    android:layout_marginTop="12dp"/>
+
+            </LinearLayout>
+
+            <!-- Inject Card -->
+            <LinearLayout
+                android:id="@+id/cardInject"
+                style="@style/CardStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginTop="8dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="RUNTIME INJECTOR"
+                    android:textSize="11sp"
+                    android:textColor="@color/purple_bright"
+                    android:letterSpacing="0.3"/>
+
+                <!-- Toggles -->
+                <include layout="@layout/item_toggle" android:id="@+id/toggleHeadshot"/>
+                <include layout="@layout/item_toggle" android:id="@+id/toggleBody"/>
+                <include layout="@layout/item_toggle" android:id="@+id/toggleHP"/>
+                <include layout="@layout/item_toggle" android:id="@+id/toggleFullChar"/>
+
+                <Button
+                    android:id="@+id/btnInject"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:text="INJECT"
+                    style="@style/PurpleButton"
+                    android:layout_marginTop="12dp"
+                    android:enabled="false"/>
+
+                <TextView
+                    android:id="@+id/tvInjectStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text=""
+                    android:textSize="12sp"
+                    android:textColor="@color/success"
+                    android:gravity="center"
+                    android:layout_marginTop="8dp"/>
+
+            </LinearLayout>
+
+            <View android:layout_width="match_parent" android:layout_height="32dp"/>
+
+        </LinearLayout>
+    </ScrollView>
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

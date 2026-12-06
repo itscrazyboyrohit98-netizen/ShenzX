@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Shenzo X</string>
+    <string name="tagline">Offset Finder Pro</string>
+    <string name="scan_start">Start Scan</string>
+    <string name="scanning">Scanning…</string>
+    <string name="inject">Inject</string>
+    <string name="injecting">Injecting…</string>
+    <string name="select_apk">Select FF Max APK</string>
+    <string name="scan_complete">Scan Complete</string>
+    <string name="inject_success">Inject Successful</string>
+    <string name="inject_fail">Inject Failed — Root Required</string>
+    <string name="offset_head">Headshot Offset</string>
+    <string name="offset_body">Body Offset</string>
+    <string name="offset_hp">HP Offset</string>
+    <string name="offset_pos">Position Offset</string>
+    <string name="offset_fullchar">Full Character Base</string>
+    <string name="download">Download Offsets</string>
+    <string name="root_check">Checking root access…</string>
+    <string name="no_root">Root not found. Runtime inject disabled.</string>
+    <string name="version_found">FF Max version detected</string>
+</resources>

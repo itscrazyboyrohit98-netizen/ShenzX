@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="purple_deep">#0D0010</color>
+    <color name="purple_dark">#1A0028</color>
+    <color name="purple_mid">#3D0066</color>
+    <color name="purple_accent">#9B00FF</color>
+    <color name="purple_bright">#CC66FF</color>
+    <color name="purple_glow">#E0AAFF</color>
+    <color name="white">#FFFFFF</color>
+    <color name="white_80">#CCFFFFFF</color>
+    <color name="white_40">#66FFFFFF</color>
+    <color name="black">#000000</color>
+    <color name="success">#00FF9F</color>
+    <color name="error">#FF4444</color>
+    <color name="warning">#FFB300</color>
+    <color name="card_bg">#1E0030</color>
+    <color name="card_border">#5500AA</color>
+    <color name="surface">#120020</color>
+</resources>
