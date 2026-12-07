@@ -1,166 +1,83 @@
 package com.shenzox.finder.injector
 
 import android.util.Log
-import com.shenzox.finder.utils.OffsetEntry
-import com.shenzox.finder.utils.RootChecker
-import java.io.RandomAccessFile
+import com.shenzox.finder.scanner.ScanResult
 
-/**
- * Runtime memory injector — requires root.
- * Finds FF Max PID, opens /proc/<pid>/mem, writes patch values at confirmed offsets.
- *
- * All addresses resolved at runtime — none hardcoded.
- * Source of each base address: /proc/<pid>/maps parsing.
- */
-class RuntimeInjector(
-    private val onLog: (String) -> Unit
-) {
+class RuntimeInjector {
+
     companion object {
-        const val FF_PROCESS = "FFGame"
-        const val FF_PACKAGE = "com.dts.freefiremax"
+        private const val TAG = "ShenzX"
+        private const val FF_PKG = "com.dts.freefiremax"
     }
 
-    data class InjectConfig(
-        val enableHeadshot: Boolean = false,
-        val headshotValue: Float    = 2.0f,  // multiplier — tune in-game
-        val enableBody:    Boolean  = false,
-        val bodyValue:     Float    = 1.5f,  // multiplier — tune in-game
-        val enableHP:      Boolean  = false,
-        val hpValue:       Int      = 100    // HP value to maintain
-    )
-
-    fun inject(offsets: List<OffsetEntry>, config: InjectConfig): Boolean {
-        if (!RootChecker.hasRootAccess()) {
-            log("Root access denied — cannot inject at runtime")
-            return false
-        }
-        log("Root confirmed.")
-
-        val pid = findFFPid()
-        if (pid < 0) {
-            log("FF Max process not running — start the game first")
-            return false
-        }
-        log("FF Max PID: $pid")
-
-        val libBase = getLibBase(pid, "libil2cpp.so")
-        if (libBase < 0) {
-            log("Could not resolve libil2cpp.so base address in /proc/$pid/maps")
-            return false
-        }
-        log("libil2cpp.so base: 0x${libBase.toString(16)}")
-
-        // Build offset → (value bytes) map from config + found offsets
-        val patches = buildPatchMap(offsets, config, libBase)
-        if (patches.isEmpty()) {
-            log("No patches to apply — enable at least one toggle")
-            return false
-        }
-
-        return applyPatches(pid, patches)
-    }
-
-    // ── PID finder ────────────────────────────────────────────────────────────
-    private fun findFFPid(): Int {
-        // Walk /proc/*/cmdline looking for FF Max package
-        val procDir = java.io.File("/proc")
-        for (entry in procDir.listFiles() ?: return -1) {
-            if (!entry.isDirectory) continue
-            val pid = entry.name.toIntOrNull() ?: continue
-            try {
-                val cmdline = java.io.File(entry, "cmdline").readText().trim('\u0000')
-                if (cmdline.contains(FF_PACKAGE) || cmdline.contains(FF_PROCESS)) {
-                    return pid
-                }
-            } catch (e: Exception) { /* no permission on some pids, skip */ }
-        }
-        return -1
-    }
-
-    // ── Module base resolver ──────────────────────────────────────────────────
-    // Reads /proc/<pid>/maps (requires root on modern Android) to find VA base
-    private fun getLibBase(pid: Int, libName: String): Long {
-        val lines = RootChecker.execRoot("cat /proc/$pid/maps")
-        for (line in lines) {
-            if (line.contains(libName) && line.contains("r-xp")) {
-                // Format: startVA-endVA perms offset dev inode path
-                val range = line.split(" ")[0]
-                val start = range.split("-")[0]
-                return start.toLong(16)
+    fun inject(
+        scanResult: ScanResult,
+        onLog: (String) -> Unit = { Log.d(TAG, it) },
+        config: Map<String, Float> = emptyMap()
+    ): Boolean {
+        return try {
+            val pid = findPid(onLog) ?: run {
+                onLog("FF Max not running")
+                return false
             }
-        }
-        return -1L
-    }
+            onLog("FF Max PID: $pid")
 
-    // ── Patch map builder ─────────────────────────────────────────────────────
-    private fun buildPatchMap(
-        offsets: List<OffsetEntry>,
-        config: InjectConfig,
-        libBase: Long
-    ): Map<Long, ByteArray> {
-        val map = mutableMapOf<Long, ByteArray>()
-
-        for (entry in offsets) {
-            val absAddr = libBase + entry.offset
-            when {
-                entry.name.contains("Headshot", ignoreCase = true) && config.enableHeadshot -> {
-                    map[absAddr] = floatToBytes(config.headshotValue)
-                    log("Patch queued: ${entry.name} @ 0x${absAddr.toString(16)} = ${config.headshotValue}")
-                }
-                entry.name.contains("Body", ignoreCase = true) && config.enableBody -> {
-                    map[absAddr] = floatToBytes(config.bodyValue)
-                    log("Patch queued: ${entry.name} @ 0x${absAddr.toString(16)} = ${config.bodyValue}")
-                }
-                entry.name.contains("HP", ignoreCase = true) && config.enableHP -> {
-                    map[absAddr] = intToBytes(config.hpValue)
-                    log("Patch queued: ${entry.name} @ 0x${absAddr.toString(16)} = ${config.hpValue}")
-                }
+            val baseAddr = getModuleBase(pid, "libil2cpp.so", onLog) ?: run {
+                onLog("Could not find libil2cpp.so base")
+                return false
             }
-        }
-        return map
-    }
+            onLog("libil2cpp.so base: 0x${baseAddr.toString(16)}")
 
-    // ── Memory writer via /proc/<pid>/mem ────────────────────────────────────
-    private fun applyPatches(pid: Int, patches: Map<Long, ByteArray>): Boolean {
-        var allOk = true
-        // /proc/<pid>/mem requires root + ptrace attach on Android 10+
-        // We use 'su -c' to write via dd for compatibility
-        for ((addr, bytes) in patches) {
-            val hex = bytes.joinToString("") { "%02x".format(it) }
-            // Write bytes at addr using dd reading from /dev/stdin via hex pipe
-            val cmd = "printf '\\x${bytes.joinToString("\\x") { "%02x".format(it) }}' | " +
-                      "dd of=/proc/$pid/mem bs=1 seek=$addr count=${bytes.size} conv=notrunc 2>/dev/null"
-            val result = RootChecker.execRoot(cmd)
-            val ok = result.any { it.contains("records out") || it.isEmpty() }
-            if (!ok) {
-                log("WARN: patch may have failed at 0x${addr.toString(16)} — verify in-game")
-                allOk = false
-            } else {
-                log("OK: patched 0x${addr.toString(16)}")
+            scanResult.offsets.forEach { entry ->
+                val patchVal = config[entry.name] ?: return@forEach
+                val targetAddr = baseAddr + entry.offset
+                onLog("Patching ${entry.name} @ 0x${targetAddr.toString(16)} = $patchVal")
+                writeFloat(pid, targetAddr, patchVal, onLog)
             }
+
+            onLog("Injection complete")
+            true
+        } catch (e: Exception) {
+            onLog("Inject error: ${e.message}")
+            false
         }
-        return allOk
     }
 
-    private fun floatToBytes(f: Float): ByteArray {
-        val bits = java.lang.Float.floatToIntBits(f)
-        return byteArrayOf(
-            (bits and 0xFF).toByte(),
-            ((bits shr 8) and 0xFF).toByte(),
-            ((bits shr 16) and 0xFF).toByte(),
-            ((bits shr 24) and 0xFF).toByte()
-        )
+    private fun findPid(onLog: (String) -> Unit): Int? {
+        return try {
+            val result = execRoot("for d in /proc/[0-9]*; do [ -f \"\$d/cmdline\" ] && grep -qla '$FF_PKG' \"\$d/cmdline\" 2>/dev/null && echo \"\${d##*/}\"; done")
+            result.trim().toIntOrNull()
+        } catch (e: Exception) {
+            onLog("findPid error: ${e.message}")
+            null
+        }
     }
 
-    private fun intToBytes(i: Int): ByteArray = byteArrayOf(
-        (i and 0xFF).toByte(),
-        ((i shr 8) and 0xFF).toByte(),
-        ((i shr 16) and 0xFF).toByte(),
-        ((i shr 24) and 0xFF).toByte()
-    )
+    private fun getModuleBase(pid: Int, module: String, onLog: (String) -> Unit): Long? {
+        return try {
+            val maps = execRoot("cat /proc/$pid/maps")
+            maps.lines().firstOrNull { it.contains(module) && it.contains("r-xp") }?.let { line ->
+                line.split("-").firstOrNull()?.toLong(16)
+            }
+        } catch (e: Exception) {
+            onLog("getModuleBase error: ${e.message}")
+            null
+        }
+    }
 
-    private fun log(msg: String) {
-        Log.d("RuntimeInjector", msg)
-        onLog(msg)
+    private fun writeFloat(pid: Int, addr: Long, value: Float, onLog: (String) -> Unit) {
+        val bits = java.lang.Float.floatToIntBits(value)
+        val hex = "%08x".format(bits)
+        val cmd = "printf '\\x${hex.substring(6,8)}\\x${hex.substring(4,6)}\\x${hex.substring(2,4)}\\x${hex.substring(0,2)}' | dd of=/proc/$pid/mem bs=1 seek=$addr conv=notrunc 2>/dev/null"
+        execRoot(cmd)
+    }
+
+    private fun execRoot(cmd: String): String {
+        val proc = ProcessBuilder("su", "-c", cmd)
+            .redirectErrorStream(true)
+            .start()
+        val out = proc.inputStream.bufferedReader().readText()
+        proc.waitFor()
+        return out
     }
 }
