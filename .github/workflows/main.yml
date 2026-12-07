@@ -16,24 +16,20 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v2
+      - name: Accept SDK licenses
+        run: yes | $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
       - name: Download Gradle wrapper jar
         run: |
           mkdir -p ShenzX/gradle/wrapper
           wget -q "https://github.com/gradle/gradle/raw/v8.2.0/gradle/wrapper/gradle-wrapper.jar" \
-            -O ShenzX/gradle/wrapper/gradle-wrapper.jar || \
-          curl -sL "https://raw.githubusercontent.com/gradle/gradle/v8.2.0/gradle/wrapper/gradle-wrapper.jar" \
-            -o ShenzX/gradle/wrapper/gradle-wrapper.jar
+            -O ShenzX/gradle/wrapper/gradle-wrapper.jar
 
       - name: Make gradlew executable
         run: chmod +x ShenzX/gradlew
 
       - name: Build APK
         run: cd ShenzX && ./gradlew assembleDebug --stacktrace
-        env:
-          ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
 
       - uses: actions/upload-artifact@v4
         with:
